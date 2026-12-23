@@ -471,6 +471,7 @@ BEGIN
 END $$;
 
 -- Owner-based RLS policies
+DROP POLICY IF EXISTS "Users manage own profile" ON public.profiles;
 CREATE POLICY "Users manage own profile" ON public.profiles
   FOR ALL USING (auth.uid() = id) WITH CHECK (auth.uid() = id);
 

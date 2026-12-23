@@ -99,19 +99,26 @@ VALUES
 ON CONFLICT (id) DO NOTHING;
 
 -- Storage RLS: users can only access objects under their own user_id/ prefix
+DROP POLICY IF EXISTS "Users read own drive-imports" ON storage.objects;
 CREATE POLICY "Users read own drive-imports" ON storage.objects
   FOR SELECT USING (bucket_id = 'drive-imports' AND (storage.foldername(name))[1] = auth.uid()::text);
+DROP POLICY IF EXISTS "Users write own drive-imports" ON storage.objects;
 CREATE POLICY "Users write own drive-imports" ON storage.objects
   FOR INSERT WITH CHECK (bucket_id = 'drive-imports' AND (storage.foldername(name))[1] = auth.uid()::text);
+DROP POLICY IF EXISTS "Users delete own drive-imports" ON storage.objects;
 CREATE POLICY "Users delete own drive-imports" ON storage.objects
   FOR DELETE USING (bucket_id = 'drive-imports' AND (storage.foldername(name))[1] = auth.uid()::text);
 
+DROP POLICY IF EXISTS "Users read own product-packages" ON storage.objects;
 CREATE POLICY "Users read own product-packages" ON storage.objects
   FOR SELECT USING (bucket_id = 'product-packages' AND (storage.foldername(name))[1] = auth.uid()::text);
+DROP POLICY IF EXISTS "Users write own product-packages" ON storage.objects;
 CREATE POLICY "Users write own product-packages" ON storage.objects
   FOR INSERT WITH CHECK (bucket_id = 'product-packages' AND (storage.foldername(name))[1] = auth.uid()::text);
 
+DROP POLICY IF EXISTS "Users read own product-previews" ON storage.objects;
 CREATE POLICY "Users read own product-previews" ON storage.objects
   FOR SELECT USING (bucket_id = 'product-previews' AND (storage.foldername(name))[1] = auth.uid()::text);
+DROP POLICY IF EXISTS "Users write own product-previews" ON storage.objects;
 CREATE POLICY "Users write own product-previews" ON storage.objects
   FOR INSERT WITH CHECK (bucket_id = 'product-previews' AND (storage.foldername(name))[1] = auth.uid()::text);
