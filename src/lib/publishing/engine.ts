@@ -140,6 +140,15 @@ export async function publishProductToEtsy(params: {
   }
 
   if (isSandbox) {
+    await supabase
+      .from("products")
+      .update({
+        validation_status: "valid",
+        validation_issues: [],
+        error_message: null,
+      })
+      .eq("id", product.id);
+
     await logActivity({
       userId: params.userId,
       level: "info",
