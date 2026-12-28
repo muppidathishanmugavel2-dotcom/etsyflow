@@ -16,10 +16,12 @@ export async function POST() {
     const { data: files, error } = await supabase
       .from("files")
       .select(
-        "id, original_name, original_folder, file_kind, extension, file_size, suggested_category_name, is_duplicate, suitability_score"
+        "id, original_name, original_folder, file_kind, extension, file_size, suggested_category_name, is_duplicate, suitability_score, processing_status"
       )
       .eq("user_id", user.id)
-      .in("processing_status", ["downloaded", "analyzed"])
+      .not("storage_path", "is", null)
+      .eq("is_duplicate", false)
+      .neq("file_kind", "unsupported")
       .limit(2000);
 
     if (error) {
