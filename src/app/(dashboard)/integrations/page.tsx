@@ -67,11 +67,17 @@ export default async function IntegrationsPage({
               {googleConn?.account_identifier && <div>Connected Account: {googleConn.account_identifier}</div>}
             </div>
             <div className="flex gap-2">
-              <a href="/api/integrations/google/connect">
-                <Button disabled={!config.googleConfigured}>
-                  {googleConn?.status === "connected" ? "Reconnect Google Drive" : "Connect Google Drive"}
+              {config.googleConfigured ? (
+                <a href="/api/integrations/google/connect">
+                  <Button>
+                    {googleConn?.status === "connected" ? "Reconnect Google Drive" : "Connect Google Drive"}
+                  </Button>
+                </a>
+              ) : (
+                <Button disabled title="Configure GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Vercel">
+                  Connect Google Drive
                 </Button>
-              </a>
+              )}
               {googleConn?.status === "connected" && (
                 <DisconnectButton endpoint="/api/integrations/google/disconnect" label="Disconnect" />
               )}
@@ -97,11 +103,17 @@ export default async function IntegrationsPage({
               {etsyConn?.account_identifier && <div>Shop: {etsyConn.account_identifier}</div>}
             </div>
             <div className="flex gap-2">
-              <a href="/api/integrations/etsy/connect">
-                <Button disabled={!config.etsyConfigured}>
-                  {etsyConn?.status === "connected" ? "Reconnect Etsy Shop" : "Connect Etsy Shop"}
+              {config.etsyConfigured ? (
+                <a href="/api/integrations/etsy/connect">
+                  <Button>
+                    {etsyConn?.status === "connected" ? "Reconnect Etsy Shop" : "Connect Etsy Shop"}
+                  </Button>
+                </a>
+              ) : (
+                <Button disabled title="Configure ETSY_API_KEYSTRING and ETSY_SHARED_SECRET in Vercel">
+                  Connect Etsy Shop
                 </Button>
-              </a>
+              )}
               {etsyConn?.status === "connected" && (
                 <DisconnectButton endpoint="/api/integrations/etsy/disconnect" label="Disconnect" />
               )}
