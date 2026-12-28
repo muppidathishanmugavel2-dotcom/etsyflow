@@ -162,6 +162,7 @@ export async function publishProductToEtsy(params: {
   }
 
   const etsySession = await getValidEtsySession(params.userId);
+  const effectiveCurrency = etsySession.currency || product.currency;
 
   // Step A: Create draft digital listing
   const draft = await createDraftDigitalListing({
@@ -241,7 +242,7 @@ export async function publishProductToEtsy(params: {
       state: finalState,
       listing_type: "download",
       price_cents: product.price_cents,
-      currency: product.currency,
+      currency: effectiveCurrency,
       url: draft.url ?? null,
       last_synced_at: new Date().toISOString(),
     },

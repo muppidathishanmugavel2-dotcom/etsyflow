@@ -90,7 +90,7 @@ export default async function ProductsPage() {
                         <Badge variant="outline">{p.processing_status}</Badge>
                       </td>
                       <td className="py-2.5 text-right">
-                        <ProductRowActions productId={p.id} />
+                        <ProductRowActions productId={p.id} priceCents={p.price_cents} />
                       </td>
                     </tr>
                   ))}

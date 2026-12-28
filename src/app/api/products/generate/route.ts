@@ -33,11 +33,18 @@ export async function POST(request: NextRequest) {
     }
 
     const env = getServerEnv();
-    const { data: settings } = await supabase
-      .from("app_settings")
-      .select("*")
-      .eq("user_id", user.id)
-      .maybeSingle();
+    const [{ data: settings }, { data: etsyConn }] = await Promise.all([
+      supabase.from("app_settings").select("*").eq("user_id", user.id).maybeSingle(),
+      supabase
+        .from("integrations")
+        .select("metadata")
+        .eq("user_id", user.id)
+        .eq("provider", "etsy")
+        .maybeSingle(),
+    ]);
+
+    const etsyCurrency = (etsyConn?.metadata as { currency?: string } | null)?.currency;
+    const effectiveCurrency = etsyCurrency || settings?.default_currency || "USD";
 
     const effectiveModel =
       settings?.ai_provider === env.AI_PROVIDER && settings?.ai_model
@@ -55,7 +62,7 @@ export async function POST(request: NextRequest) {
         fileSize: f.file_size,
         fileKind: f.file_kind,
       })),
-      currency: settings?.default_currency ?? "USD",
+      currency: effectiveCurrency,
       model: effectiveModel,
       temperature: settings?.ai_temperature,
       maxTokens: settings?.ai_max_tokens,
@@ -75,7 +82,7 @@ export async function POST(request: NextRequest) {
         seo_keywords: generated.seoKeywords,
         etsy_tags: generated.etsyTags,
         price_cents: generated.suggestedPriceCents,
-        currency: settings?.default_currency ?? "USD",
+        currency: effectiveCurrency,
         ai_confidence: generated.confidence,
         ownership_verified: body.ownershipVerified,
         processing_status: "draft",
