@@ -14,11 +14,20 @@ export function GenerateBundlesButton() {
     setMsg(null);
     try {
       const res = await fetch("/api/bundles/generate", { method: "POST" });
-      const json = (await res.json()) as { created?: number; error?: string };
+      const json = (await res.json()) as {
+        created?: number;
+        proposed?: number;
+        eligibleFiles?: number;
+        error?: string;
+      };
       if (!res.ok) {
         setMsg(json.error ?? "Failed to generate bundles");
       } else {
-        setMsg(`Created ${json.created ?? 0} bundle(s).`);
+        setMsg(
+          `Created ${json.created ?? 0} bundle(s) (${json.proposed ?? 0} proposed from ${
+            json.eligibleFiles ?? 0
+          } downloaded files).`
+        );
         router.refresh();
       }
     } finally {

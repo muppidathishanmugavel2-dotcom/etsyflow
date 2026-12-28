@@ -51,7 +51,7 @@ export async function POST() {
 
       if (existing) continue;
 
-      const { data: bundleRow } = await supabase
+      const { data: bundleRow, error: insertErr } = await supabase
         .from("bundles")
         .insert({
           user_id: user.id,
@@ -66,6 +66,9 @@ export async function POST() {
         .select("id")
         .single();
 
+      if (insertErr) {
+        return NextResponse.json({ error: insertErr.message }, { status: 500 });
+      }
       if (bundleRow) created++;
     }
 
@@ -77,7 +80,12 @@ export async function POST() {
       message: `Generated ${created} new digital bundle(s) from ${files?.length ?? 0} eligible files.`,
     });
 
-    return NextResponse.json({ ok: true, proposed: proposals.length, created });
+    return NextResponse.json({
+      ok: true,
+      eligibleFiles: files?.length ?? 0,
+      proposed: proposals.length,
+      created,
+    });
   } catch (err) {
     const res = toErrorResponse(err);
     return NextResponse.json(res.body, { status: res.status });
