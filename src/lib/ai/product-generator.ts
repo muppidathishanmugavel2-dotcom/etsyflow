@@ -3,19 +3,19 @@ import { runAICompletion } from "@/lib/ai/provider";
 import { normalizeEtsyTags, sanitizeEtsyTitle } from "@/lib/seo/etsy-seo";
 
 export const generatedProductSchema = z.object({
-  title: z.string().min(3).max(140),
+  title: z.string().min(3),
   category: z.string().min(2),
-  description: z.string().min(20),
-  features: z.array(z.string()).min(1).max(10),
-  whatsIncluded: z.array(z.string()).min(1).max(20),
-  buyerInstructions: z.string().min(10),
-  targetAudience: z.string().min(3),
-  seoTitle: z.string().min(3).max(140),
-  seoKeywords: z.array(z.string()).min(1).max(20),
-  etsyTags: z.array(z.string()).min(1).max(13),
-  suggestedPriceCents: z.number().int().min(100).max(50000),
+  description: z.string().min(10),
+  features: z.array(z.string()).min(1),
+  whatsIncluded: z.array(z.string()).min(1),
+  buyerInstructions: z.string().min(5),
+  targetAudience: z.string().min(2),
+  seoTitle: z.string().min(3),
+  seoKeywords: z.array(z.string()).min(1),
+  etsyTags: z.array(z.string()).min(1),
+  suggestedPriceCents: z.number().min(100).max(50000).transform((n) => Math.round(n)),
   bundleRecommendation: z.string().optional(),
-  imageConcepts: z.array(z.string()).min(1).max(6),
+  imageConcepts: z.array(z.string()).min(1),
   confidence: z.number().min(0).max(1),
 });
 

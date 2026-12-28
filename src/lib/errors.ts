@@ -71,7 +71,7 @@ export class AppError extends Error {
   }
 
   public get userMessage(): string {
-    return USER_FRIENDLY_MESSAGES[this.code] || this.message;
+    return this.message || USER_FRIENDLY_MESSAGES[this.code];
   }
 }
 
