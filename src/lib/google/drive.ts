@@ -187,6 +187,8 @@ export async function listGoogleDriveFolders(
     fields: "files(id,name,mimeType,modifiedTime,parents)",
     orderBy: "name",
     pageSize: "100",
+    supportsAllDrives: "true",
+    includeItemsFromAllDrives: "true",
   });
 
   const res = await fetch(`${GOOGLE_DRIVE_API}/files?${params.toString()}`, {
@@ -218,6 +220,8 @@ export async function listDriveFolderChildrenPage(params: {
     q,
     fields: "nextPageToken,files(id,name,mimeType,size,modifiedTime,md5Checksum,parents,trashed)",
     pageSize: String(params.pageSize ?? 200),
+    supportsAllDrives: "true",
+    includeItemsFromAllDrives: "true",
   });
   if (params.pageToken) {
     query.set("pageToken", params.pageToken);
@@ -241,7 +245,7 @@ export async function listDriveFolderChildrenPage(params: {
 }
 
 export async function getDriveChangesStartToken(accessToken: string): Promise<string> {
-  const res = await fetch(`${GOOGLE_DRIVE_API}/changes/startPageToken`, {
+  const res = await fetch(`${GOOGLE_DRIVE_API}/changes/startPageToken?supportsAllDrives=true`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!res.ok) {
@@ -264,6 +268,8 @@ export async function listDriveChanges(
     fields:
       "nextPageToken,newStartPageToken,changes(fileId,removed,file(id,name,mimeType,size,modifiedTime,md5Checksum,parents,trashed))",
     pageSize: "200",
+    supportsAllDrives: "true",
+    includeItemsFromAllDrives: "true",
   });
 
   const res = await fetch(`${GOOGLE_DRIVE_API}/changes?${query.toString()}`, {
@@ -296,9 +302,12 @@ export async function streamDriveFileToStorage(params: {
     throw new AppError("CONFIGURATION_MISSING", "Supabase admin client unavailable.");
   }
 
-  const res = await fetch(`${GOOGLE_DRIVE_API}/files/${params.driveFileId}?alt=media`, {
-    headers: { Authorization: `Bearer ${params.accessToken}` },
-  });
+  const res = await fetch(
+    `${GOOGLE_DRIVE_API}/files/${params.driveFileId}?alt=media&supportsAllDrives=true`,
+    {
+      headers: { Authorization: `Bearer ${params.accessToken}` },
+    }
+  );
 
   if (res.status === 429) throw new AppError("GOOGLE_RATE_LIMIT");
   if (res.status === 401) throw new AppError("GOOGLE_AUTH_EXPIRED");
