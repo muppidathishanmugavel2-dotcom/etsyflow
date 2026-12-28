@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
+import { getServerEnv } from "@/lib/env";
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
 import { generateProductFromFiles } from "@/lib/ai/product-generator";
 import { toErrorResponse } from "@/lib/errors";
@@ -31,11 +32,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No matching files found" }, { status: 404 });
     }
 
+    const env = getServerEnv();
     const { data: settings } = await supabase
       .from("app_settings")
       .select("*")
       .eq("user_id", user.id)
       .maybeSingle();
+
+    const effectiveModel =
+      settings?.ai_provider === env.AI_PROVIDER && settings?.ai_model
+        ? settings.ai_model
+        : env.AI_MODEL;
 
     const generated = await generateProductFromFiles({
       userId: user.id,
@@ -49,7 +56,7 @@ export async function POST(request: NextRequest) {
         fileKind: f.file_kind,
       })),
       currency: settings?.default_currency ?? "USD",
-      model: settings?.ai_model,
+      model: effectiveModel,
       temperature: settings?.ai_temperature,
       maxTokens: settings?.ai_max_tokens,
     });
