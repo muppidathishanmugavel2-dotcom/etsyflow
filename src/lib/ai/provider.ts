@@ -54,6 +54,21 @@ function estimateCostUsd(model: string, promptTokens: number, completionTokens: 
   );
 }
 
+async function fetchWithRetry(url: string, init: RequestInit, attempts = 3): Promise<Response> {
+  let lastRes: Response | null = null;
+  for (let i = 0; i < attempts; i++) {
+    const res = await fetch(url, init);
+    if (res.status !== 429 && res.status !== 503) {
+      return res;
+    }
+    lastRes = res;
+    if (i < attempts - 1) {
+      await new Promise((r) => setTimeout(r, 1200 * (i + 1)));
+    }
+  }
+  return lastRes!;
+}
+
 export async function runAICompletion<T = Record<string, unknown>>(
   req: AICompletionRequest
 ): Promise<AICompletionResponse<T>> {
@@ -140,7 +155,7 @@ export async function runAICompletion<T = Record<string, unknown>>(
     promptTokens = json.usage?.input_tokens ?? 0;
     completionTokens = json.usage?.output_tokens ?? 0;
   } else if (provider === "gemini") {
-    const res = await fetch(
+    const res = await fetchWithRetry(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
         model
       )}:generateContent?key=${encodeURIComponent(apiKey)}`,
