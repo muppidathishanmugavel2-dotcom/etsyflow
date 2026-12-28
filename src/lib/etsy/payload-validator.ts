@@ -13,7 +13,7 @@ export const etsyDraftListingSchema = z.object({
   taxonomy_id: z.number().int().positive(),
   type: z.literal("download"),
   tags: z.array(z.string().min(1).max(ETSY_MAX_TAG_LENGTH)).max(ETSY_MAX_TAGS),
-  should_auto_renew: z.boolean().default(true),
+  should_auto_renew: z.boolean().default(false),
   is_supply: z.boolean().default(false),
 });
 

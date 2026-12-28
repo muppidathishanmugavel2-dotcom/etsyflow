@@ -137,7 +137,7 @@ export async function publishProductToEtsy(params: {
     taxonomy_id: product.etsy_taxonomy_id || 2078, // Digital prints / downloads fallback
     type: "download",
     tags: Array.isArray(product.etsy_tags) ? (product.etsy_tags as string[]) : [],
-    should_auto_renew: true,
+    should_auto_renew: false,
     is_supply: false,
   });
 
