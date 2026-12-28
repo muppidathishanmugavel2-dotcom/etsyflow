@@ -23,9 +23,19 @@ export async function PATCH(
       return NextResponse.json({ error: "Supabase not configured" }, { status: 503 });
     }
 
+    const { data: etsyConn } = await supabase
+      .from("integrations")
+      .select("metadata")
+      .eq("user_id", user.id)
+      .eq("provider", "etsy")
+      .maybeSingle();
+
+    const shopCurrency = (etsyConn?.metadata as { currency?: string } | null)?.currency;
+    const updates = shopCurrency && !body.currency ? { ...body, currency: shopCurrency } : body;
+
     const { error } = await supabase
       .from("products")
-      .update(body)
+      .update(updates)
       .eq("id", id)
       .eq("user_id", user.id);
 

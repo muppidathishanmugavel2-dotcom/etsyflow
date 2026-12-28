@@ -91,13 +91,19 @@ export async function publishProductToEtsy(params: {
     (pf) => pf.role === "package_zip" || pf.role === "instructions_pdf"
   );
 
+  const isInr = product.currency === "INR";
+  const effectiveMaxPriceCents =
+    isInr && (settings?.max_price_cents ?? 9900) <= 9900
+      ? 1_000_000
+      : settings?.max_price_cents;
+
   const report = validateProductForPublishing({
     title: product.seo_title || product.title,
     description: product.description || "",
     etsyTags: Array.isArray(product.etsy_tags) ? (product.etsy_tags as string[]) : [],
     priceCents: product.price_cents,
-    minPriceCents: settings?.min_price_cents,
-    maxPriceCents: settings?.max_price_cents,
+    minPriceCents: isInr ? Math.max(1800, settings?.min_price_cents ?? 1800) : settings?.min_price_cents,
+    maxPriceCents: effectiveMaxPriceCents,
     aiConfidence: product.ai_confidence,
     minAiConfidence: settings?.min_ai_confidence,
     ownershipVerified: product.ownership_verified,
