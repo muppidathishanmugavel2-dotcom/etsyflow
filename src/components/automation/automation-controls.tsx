@@ -80,6 +80,22 @@ export function AutomationControls({
         <Button variant="secondary" onClick={() => runAction("retry_failed")} disabled={busy !== null}>
           {busy === "retry_failed" ? "Re-queuing..." : "Retry Failed Jobs"}
         </Button>
+
+        <Button
+          variant="outline"
+          disabled={busy !== null}
+          onClick={async () => {
+            setBusy("run_now");
+            try {
+              await fetch("/api/queues/run", { method: "POST" });
+              router.refresh();
+            } finally {
+              setBusy(null);
+            }
+          }}
+        >
+          {busy === "run_now" ? "Running Workers..." : "Process Queued Jobs Now"}
+        </Button>
       </CardContent>
     </Card>
   );

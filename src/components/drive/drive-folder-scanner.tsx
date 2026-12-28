@@ -91,9 +91,38 @@ export function DriveFolderScanner({ isConnected }: { isConnected: boolean }) {
             <CardTitle>Select Google Drive Folder</CardTitle>
             <CardDescription>Browse root folders or enter a specific Drive Folder ID</CardDescription>
           </div>
-          <Button variant="outline" onClick={loadFolders} disabled={loadingFolders}>
-            {loadingFolders ? "Loading..." : "Browse Root Folders"}
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={loadFolders} disabled={loadingFolders}>
+              {loadingFolders ? "Loading..." : "Browse Root Folders"}
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={scanningId !== null}
+              onClick={async () => {
+                setError(null);
+                setMessage(null);
+                setScanningId("worker");
+                try {
+                  const res = await fetch("/api/queues/run", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ queues: ["drive_scan", "file_download"] }),
+                  });
+                  const json = (await res.json()) as { processed?: number; errors?: number; error?: string };
+                  if (!res.ok) {
+                    setError(json.error ?? "Worker failed");
+                  } else {
+                    setMessage(`Processed ${json.processed ?? 0} queued job(s) (${json.errors ?? 0} error(s)).`);
+                    router.refresh();
+                  }
+                } finally {
+                  setScanningId(null);
+                }
+              }}
+            >
+              {scanningId === "worker" ? "Processing..." : "Process Queue Now"}
+            </Button>
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">

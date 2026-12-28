@@ -3,8 +3,15 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
 import { enqueueJob } from "@/lib/queues/pgmq";
+import { processQueueWorkers } from "@/lib/queues/worker";
 import { toErrorResponse } from "@/lib/errors";
 import { logActivity } from "@/lib/activity";
+
+function extractDriveFolderId(input: string): string {
+  const trimmed = input.trim();
+  const match = trimmed.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+  return match ? match[1] : trimmed;
+}
 
 const scanRequestSchema = z.object({
   driveFolderId: z.string().min(1),
@@ -18,6 +25,7 @@ export async function POST(request: NextRequest) {
   try {
     const user = await requireUser();
     const body = scanRequestSchema.parse(await request.json());
+    const driveFolderId = extractDriveFolderId(body.driveFolderId);
 
     const supabase = createAdminSupabaseClient();
     if (!supabase) {
@@ -29,7 +37,7 @@ export async function POST(request: NextRequest) {
       .upsert(
         {
           user_id: user.id,
-          drive_folder_id: body.driveFolderId,
+          drive_folder_id: driveFolderId,
           folder_name: body.folderName,
           folder_path: body.folderPath,
           include_subfolders: body.includeSubfolders,
@@ -51,7 +59,7 @@ export async function POST(request: NextRequest) {
       jobType: "scan_root_folder",
       payload: {
         driveSourceId: source.id,
-        folderId: body.driveFolderId,
+        folderId: driveFolderId,
         folderPath: body.folderPath,
       },
       idempotencyKey: `scan:${source.id}:${Date.now()}`,
@@ -67,7 +75,15 @@ export async function POST(request: NextRequest) {
       resourceId: source.id,
     });
 
-    return NextResponse.json({ ok: true, driveSourceId: source.id, jobId });
+    // Immediately process the first scan + download batch so files appear right away
+    const workerResult = await processQueueWorkers(["drive_scan", "file_download"]);
+
+    return NextResponse.json({
+      ok: true,
+      driveSourceId: source.id,
+      jobId,
+      processedNow: workerResult.processed,
+    });
   } catch (err) {
     const res = toErrorResponse(err);
     return NextResponse.json(res.body, { status: res.status });
