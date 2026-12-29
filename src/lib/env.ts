@@ -19,6 +19,13 @@ const serverEnvSchema = z.object({
   AI_MODEL: z.string().default("gpt-4o-mini"),
   AI_BASE_URL: z.string().optional().or(z.literal("")),
 
+  AI_FALLBACK_PROVIDER: z
+    .enum(["openai", "anthropic", "gemini", "groq", "custom"])
+    .optional()
+    .or(z.literal("")),
+  AI_FALLBACK_API_KEY: z.string().optional().or(z.literal("")),
+  AI_FALLBACK_MODEL: z.string().optional().or(z.literal("")),
+
   IMAGE_PROVIDER: z.enum(["openai", "stability", "local-sharp"]).default("local-sharp"),
   IMAGE_API_KEY: z.string().optional().or(z.literal("")),
 

@@ -69,23 +69,17 @@ async function fetchWithRetry(url: string, init: RequestInit, attempts = 3): Pro
   return lastRes!;
 }
 
-export async function runAICompletion<T = Record<string, unknown>>(
-  req: AICompletionRequest
-): Promise<AICompletionResponse<T>> {
-  const env = getServerEnv();
-  const provider = req.provider ?? env.AI_PROVIDER;
-  const model = req.model ?? env.AI_MODEL;
-  const apiKey = req.apiKey ?? env.AI_API_KEY;
-  const temperature = req.temperature ?? 0.3;
-  const maxTokens = req.maxTokens ?? 2000;
-
-  if (!apiKey) {
-    throw new AppError(
-      "CONFIGURATION_MISSING",
-      "AI_API_KEY is not configured. Add it in .env or Settings."
-    );
-  }
-
+async function callProviderOnce(params: {
+  provider: AIProviderName;
+  model: string;
+  apiKey: string;
+  baseUrl?: string;
+  systemPrompt: string;
+  userPrompt: string;
+  temperature: number;
+  maxTokens: number;
+}): Promise<{ rawText: string; promptTokens: number; completionTokens: number }> {
+  const { provider, model, apiKey, systemPrompt, userPrompt, temperature, maxTokens } = params;
   let rawText = "";
   let promptTokens = 0;
   let completionTokens = 0;
@@ -93,10 +87,7 @@ export async function runAICompletion<T = Record<string, unknown>>(
   if (provider === "openai" || provider === "groq" || provider === "custom") {
     const defaultBase =
       provider === "groq" ? "https://api.groq.com/openai/v1" : "https://api.openai.com/v1";
-    const baseUrl = (req.baseUrl || env.AI_BASE_URL || defaultBase).replace(
-      /\/$/,
-      ""
-    );
+    const baseUrl = (params.baseUrl || defaultBase).replace(/\/$/, "");
     const res = await fetchWithRetry(`${baseUrl}/chat/completions`, {
       method: "POST",
       headers: {
@@ -109,8 +100,8 @@ export async function runAICompletion<T = Record<string, unknown>>(
         max_tokens: maxTokens,
         response_format: { type: "json_object" },
         messages: [
-          { role: "system", content: req.systemPrompt },
-          { role: "user", content: req.userPrompt },
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
         ],
       }),
     });
@@ -131,7 +122,7 @@ export async function runAICompletion<T = Record<string, unknown>>(
     promptTokens = json.usage?.prompt_tokens ?? 0;
     completionTokens = json.usage?.completion_tokens ?? 0;
   } else if (provider === "anthropic") {
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
+    const res = await fetchWithRetry("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -142,8 +133,8 @@ export async function runAICompletion<T = Record<string, unknown>>(
         model,
         max_tokens: maxTokens,
         temperature,
-        system: `${req.systemPrompt}\nRespond strictly with valid JSON.`,
-        messages: [{ role: "user", content: req.userPrompt }],
+        system: `${systemPrompt}\nRespond strictly with valid JSON.`,
+        messages: [{ role: "user", content: userPrompt }],
       }),
     });
 
@@ -168,8 +159,8 @@ export async function runAICompletion<T = Record<string, unknown>>(
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: req.systemPrompt }] },
-          contents: [{ role: "user", parts: [{ text: req.userPrompt }] }],
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: "user", parts: [{ text: userPrompt }] }],
           generationConfig: {
             temperature,
             maxOutputTokens: maxTokens,
@@ -192,6 +183,60 @@ export async function runAICompletion<T = Record<string, unknown>>(
     promptTokens = json.usageMetadata?.promptTokenCount ?? 0;
     completionTokens = json.usageMetadata?.candidatesTokenCount ?? 0;
   }
+
+  return { rawText, promptTokens, completionTokens };
+}
+
+export async function runAICompletion<T = Record<string, unknown>>(
+  req: AICompletionRequest
+): Promise<AICompletionResponse<T>> {
+  const env = getServerEnv();
+  let provider: AIProviderName = req.provider ?? env.AI_PROVIDER;
+  let model = req.model ?? env.AI_MODEL;
+  const apiKey = req.apiKey ?? env.AI_API_KEY;
+  const temperature = req.temperature ?? 0.3;
+  const maxTokens = req.maxTokens ?? 2000;
+
+  if (!apiKey) {
+    throw new AppError(
+      "CONFIGURATION_MISSING",
+      "AI_API_KEY is not configured. Add it in .env or Settings."
+    );
+  }
+
+  let result: { rawText: string; promptTokens: number; completionTokens: number };
+  try {
+    result = await callProviderOnce({
+      provider,
+      model,
+      apiKey,
+      baseUrl: req.baseUrl || env.AI_BASE_URL,
+      systemPrompt: req.systemPrompt,
+      userPrompt: req.userPrompt,
+      temperature,
+      maxTokens,
+    });
+  } catch (primaryErr) {
+    if (env.AI_FALLBACK_PROVIDER && env.AI_FALLBACK_API_KEY) {
+      provider = env.AI_FALLBACK_PROVIDER as AIProviderName;
+      model =
+        env.AI_FALLBACK_MODEL ||
+        (provider === "groq" ? "llama-3.3-70b-versatile" : env.AI_MODEL);
+      result = await callProviderOnce({
+        provider,
+        model,
+        apiKey: env.AI_FALLBACK_API_KEY,
+        systemPrompt: req.systemPrompt,
+        userPrompt: req.userPrompt,
+        temperature,
+        maxTokens,
+      });
+    } else {
+      throw primaryErr;
+    }
+  }
+
+  const { rawText, promptTokens, completionTokens } = result;
 
   let parsed: T;
   try {
