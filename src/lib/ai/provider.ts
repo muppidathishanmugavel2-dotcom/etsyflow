@@ -2,7 +2,7 @@ import { getServerEnv } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
 
-export type AIProviderName = "openai" | "anthropic" | "gemini" | "custom";
+export type AIProviderName = "openai" | "anthropic" | "gemini" | "groq" | "custom";
 
 export interface AICompletionRequest {
   userId: string;
@@ -90,12 +90,14 @@ export async function runAICompletion<T = Record<string, unknown>>(
   let promptTokens = 0;
   let completionTokens = 0;
 
-  if (provider === "openai" || provider === "custom") {
-    const baseUrl = (req.baseUrl || env.AI_BASE_URL || "https://api.openai.com/v1").replace(
+  if (provider === "openai" || provider === "groq" || provider === "custom") {
+    const defaultBase =
+      provider === "groq" ? "https://api.groq.com/openai/v1" : "https://api.openai.com/v1";
+    const baseUrl = (req.baseUrl || env.AI_BASE_URL || defaultBase).replace(
       /\/$/,
       ""
     );
-    const res = await fetch(`${baseUrl}/chat/completions`, {
+    const res = await fetchWithRetry(`${baseUrl}/chat/completions`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -115,7 +117,10 @@ export async function runAICompletion<T = Record<string, unknown>>(
 
     if (!res.ok) {
       const errText = await res.text();
-      throw new AppError("AI_PROVIDER_ERROR", `OpenAI-compatible error (${res.status}): ${errText}`);
+      throw new AppError(
+        "AI_PROVIDER_ERROR",
+        `${provider === "groq" ? "Groq" : "OpenAI-compatible"} error (${res.status}): ${errText}`
+      );
     }
 
     const json = (await res.json()) as {

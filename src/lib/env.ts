@@ -14,7 +14,7 @@ const serverEnvSchema = z.object({
   ETSY_SHARED_SECRET: z.string().optional().or(z.literal("")),
   ETSY_REDIRECT_URI: z.string().optional().or(z.literal("")),
 
-  AI_PROVIDER: z.enum(["openai", "anthropic", "gemini", "custom"]).default("openai"),
+  AI_PROVIDER: z.enum(["openai", "anthropic", "gemini", "groq", "custom"]).default("openai"),
   AI_API_KEY: z.string().optional().or(z.literal("")),
   AI_MODEL: z.string().default("gpt-4o-mini"),
   AI_BASE_URL: z.string().optional().or(z.literal("")),
