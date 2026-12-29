@@ -2,6 +2,7 @@ import { getDashboardContext } from "@/lib/dashboard-data";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DriveFolderScanner } from "@/components/drive/drive-folder-scanner";
+import { RemoveDriveSourceButton } from "@/components/drive/remove-drive-source-button";
 
 export default async function DrivePage() {
   const { supabase, user } = await getDashboardContext();
@@ -75,6 +76,7 @@ export default async function DrivePage() {
                     <Badge variant={src.processing_status === "failed" ? "destructive" : "default"}>
                       {src.processing_status}
                     </Badge>
+                    <RemoveDriveSourceButton sourceId={src.id} />
                   </div>
                 </div>
               ))}

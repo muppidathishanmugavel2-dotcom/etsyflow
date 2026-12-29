@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerEnv } from "@/lib/env";
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
 import { enqueueJob } from "@/lib/queues/pgmq";
+import { processQueueWorkers } from "@/lib/queues/worker";
 
 export async function GET(request: NextRequest) {
   const { CRON_SECRET } = getServerEnv();
@@ -30,5 +31,7 @@ export async function GET(request: NextRequest) {
     queued++;
   }
 
-  return NextResponse.json({ ok: true, queued });
+  const workerResult = await processQueueWorkers(["order_sync"]);
+
+  return NextResponse.json({ ok: true, queued, ...workerResult });
 }
