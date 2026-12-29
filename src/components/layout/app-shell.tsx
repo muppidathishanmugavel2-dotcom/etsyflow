@@ -25,6 +25,7 @@ import {
   Moon,
   LogOut,
   Tags,
+  Download,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
@@ -63,6 +64,9 @@ export function AppShell({
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dark, setDark] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<{
+    prompt: () => Promise<void>;
+  } | null>(null);
 
   useEffect(() => {
     const saved = localStorage.getItem("etsyflow-theme");
@@ -73,6 +77,12 @@ export function AppShell({
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as unknown as { prompt: () => Promise<void> });
+    };
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    return () => window.removeEventListener("beforeinstallprompt", onBeforeInstall);
   }, []);
 
   const toggleTheme = () => {
@@ -173,6 +183,19 @@ export function AppShell({
             </Badge>
           </div>
           <div className="flex items-center gap-2">
+            {installPrompt && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  await installPrompt.prompt();
+                  setInstallPrompt(null);
+                }}
+              >
+                <Download className="h-4 w-4" />
+                <span className="hidden sm:inline">Install App</span>
+              </Button>
+            )}
             {userEmail && (
               <span className="hidden sm:inline text-xs text-muted-foreground truncate max-w-[200px]">
                 {userEmail}
